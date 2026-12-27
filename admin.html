@@ -587,7 +587,7 @@ b.disabled=true;
 b.textContent="Syncing…";
 msg("Synchronising sports fixtures…");
 
-const{data,error}=await supabase.functions.invoke("sync-sports-fixtures");
+const{data,error}=await supabase.functions.invoke("sync-sports-fixtures",{body:{force:true}});
 
 b.disabled=false;
 b.textContent="Sync Matches Now";
