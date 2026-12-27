@@ -157,22 +157,31 @@ UUID;S.onUserData=function(raw){try{dbg("user_data",raw,S.blocked?"blocked: "+S.
   </div>
   <div id="bp-cd-account" style="display:none">
    <div id="bp-cd-wallet">Wallet balance: <strong id="bp-cd-balance">CDF 0</strong></div>
-   <input id="bp-cd-deposit-amount" type="number" min="50000" step="1" placeholder="Deposit amount (minimum 50,000 CDF)">
-   <div class="bp-payment-title">Choose your deposit method</div><div class="bp-payment-grid" role="group" aria-label="Deposit payment methods">
+   <div id="bp-wallet-tabs" role="tablist" aria-label="Wallet actions">
+    <button type="button" class="bp-wallet-tab is-active" data-wallet-tab="deposit" role="tab" aria-selected="true">Deposit</button>
+    <button type="button" class="bp-wallet-tab" data-wallet-tab="withdraw" role="tab" aria-selected="false">Withdraw</button>
+   </div>
+   <section id="bp-wallet-deposit-panel" class="bp-wallet-panel" role="tabpanel" aria-label="Deposit">
+    <h3 class="bp-wallet-heading">Deposit funds</h3>
+    <input id="bp-cd-deposit-amount" type="number" min="50000" step="1" placeholder="Deposit amount (minimum 50,000 CDF)">
+    <div class="bp-payment-title">Choose your deposit method</div><div class="bp-payment-grid" role="group" aria-label="Deposit payment methods">
 <button type="button" class="bp-payment-card is-selected" data-payment-select="deposit" data-method="Orange Money"><span class="bp-payment-logo bp-orange">O</span><span><strong>Orange Money</strong><small>Mobile money</small></span><span class="bp-payment-check">✓</span></button>
 <button type="button" class="bp-payment-card" data-payment-select="deposit" data-method="Airtel Money"><span class="bp-payment-logo bp-airtel">A</span><span><strong>Airtel Money</strong><small>Mobile money</small></span><span class="bp-payment-check">✓</span></button>
 <button type="button" class="bp-payment-card" data-payment-select="deposit" data-method="M-Pesa (Vodacom)"><span class="bp-payment-logo bp-voda">M</span><span><strong>M-Pesa</strong><small>Vodacom</small></span><span class="bp-payment-check">✓</span></button>
 </div><select id="bp-cd-deposit-method" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><option value="Orange Money">Orange Money</option><option value="Airtel Money">Airtel Money</option><option value="M-Pesa (Vodacom)">M-Pesa (Vodacom)</option></select>
-   <input id="bp-cd-deposit-reference" placeholder="Payment transaction reference">
-   <button id="bp-cd-deposit" type="button" style="width:100%;padding:12px;border:0;border-radius:8px;background:#a8e900;font-weight:800">Submit Deposit Request</button>
-   <div id="bp-cd-withdraw-box" style="margin-top:14px;padding-top:12px;border-top:1px solid #ddd">
-    <strong>Withdraw funds</strong>
+    <input id="bp-cd-deposit-reference" placeholder="Payment transaction reference">
+    <button id="bp-cd-deposit" type="button" style="width:100%;padding:12px;border:0;border-radius:8px;background:#a8e900;font-weight:800">Submit Deposit Request</button>
+    <p class="bp-wallet-note">Your deposit will be added to your wallet only after admin approval.</p>
+   </section>
+   <section id="bp-wallet-withdraw-panel" class="bp-wallet-panel" role="tabpanel" aria-label="Withdraw" hidden>
+    <h3 class="bp-wallet-heading">Withdraw funds</h3>
     <input id="bp-cd-withdraw-amount" type="number" min="1" step="1" placeholder="Withdrawal amount (CDF)" style="width:100%;padding:11px;margin:8px 0;box-sizing:border-box">
     <div class="bp-payment-title bp-withdraw-method-title">Choose withdrawal method</div><div class="bp-payment-grid bp-withdraw-payment-grid" role="group" aria-label="Withdrawal payment methods"><button type="button" class="bp-payment-card bp-withdraw-card is-selected" data-payment-select="withdraw" data-method="Orange Money"><span class="bp-payment-logo bp-orange">O</span><span><strong>Orange Money</strong><small>Receive funds</small></span><span class="bp-payment-check">✓</span></button><button type="button" class="bp-payment-card bp-withdraw-card" data-payment-select="withdraw" data-method="Airtel Money"><span class="bp-payment-logo bp-airtel">A</span><span><strong>Airtel Money</strong><small>Receive funds</small></span><span class="bp-payment-check">✓</span></button><button type="button" class="bp-payment-card bp-withdraw-card" data-payment-select="withdraw" data-method="M-Pesa (Vodacom)"><span class="bp-payment-logo bp-voda">M</span><span><strong>M-Pesa</strong><small>Vodacom</small></span><span class="bp-payment-check">✓</span></button></div><select id="bp-cd-withdraw-method" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><option value="Orange Money">Orange Money</option><option value="Airtel Money">Airtel Money</option><option value="M-Pesa (Vodacom)">M-Pesa (Vodacom)</option></select>
     <input id="bp-cd-withdraw-details" placeholder="Mobile money number / payout details" style="width:100%;padding:11px;margin:8px 0;box-sizing:border-box">
     <button id="bp-cd-withdraw-submit" type="button" style="width:100%;padding:12px;border:0;border-radius:8px;background:#25313c;color:white;font-weight:800">Submit Withdrawal Request</button>
     <div id="bp-cd-withdraw-history" style="font-size:13px;margin-top:8px"></div>
-   </div>
+    <p class="bp-wallet-note">Your withdrawal will be processed only after admin approval.</p>
+   </section>
    <button id="bp-cd-admin-open" type="button" style="display:none;width:100%;padding:12px;margin-top:12px;border:0;border-radius:8px;background:#25313c;color:#fff;font-weight:800">Admin Dashboard</button>
    <button id="bp-cd-my-bets-toggle" type="button" style="margin-top:10px;padding:10px;border:1px solid #bbb;border-radius:8px;background:white;width:100%;font-weight:700">My Bets</button><div id="bp-cd-my-bets" style="display:none;margin-top:10px"></div><button id="bp-cd-logout" type="button" style="margin-top:10px;padding:10px;border:1px solid #bbb;border-radius:8px;background:white;width:100%">Log Out</button>
   </div>
@@ -417,6 +426,26 @@ a[href*="/casino"],a[href*="/virtual-lobby"],a[href*="/aviator-crash-game"],a[hr
 #bp-cd-account .bp-withdraw-card{min-height:62px}
 #bp-cd-account .bp-payment-grid{scroll-margin-top:12px}
 </style>
+<style id="bp-wallet-tabs-style">
+#bp-wallet-tabs{display:flex;gap:8px;margin:12px 0}
+#bp-wallet-tabs .bp-wallet-tab{flex:1;padding:12px;border:1px solid #cbd2c7;border-radius:9px;background:#f3f5f0;color:#263326;font-weight:800}
+#bp-wallet-tabs .bp-wallet-tab.is-active{background:#a8e900;border-color:#a8e900;color:#17210b}
+#bp-cd-account .bp-wallet-panel{padding:12px;border:1px solid #e0e5dc;border-radius:11px;margin:8px 0 12px}
+#bp-cd-account .bp-wallet-panel[hidden]{display:none!important}
+#bp-cd-account .bp-wallet-heading{font-size:17px;margin:0 0 10px}
+#bp-cd-account .bp-wallet-note{font-size:12px;color:#53604e;margin:10px 0 0}
+#bp-cd-account .bp-withdraw-payment-grid{margin-bottom:10px}
+#bp-cd-account .bp-withdraw-card{min-height:62px}
+</style>
+<script id="bp-wallet-tabs-script">
+document.querySelectorAll('#bp-wallet-tabs [data-wallet-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+ const tab=btn.dataset.walletTab;
+ document.querySelectorAll('#bp-wallet-tabs [data-wallet-tab]').forEach(x=>{const active=x===btn;x.classList.toggle('is-active',active);x.setAttribute('aria-selected',active?'true':'false')});
+ document.getElementById('bp-wallet-deposit-panel').hidden=tab!=='deposit';
+ document.getElementById('bp-wallet-withdraw-panel').hidden=tab!=='withdraw';
+}));
+</script>
+
 </body></html>
 
 <style id="bp-payment-method-visibility">
