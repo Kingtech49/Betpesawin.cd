@@ -14,6 +14,7 @@ module.exports = async function handler(req, res) {
     const active=(account.subscriptions||[]).filter(s=>s.is_active);
     const books=[...new Set(active.flatMap(s=>Object.keys(s.bookmakers||{})))];
     if(!books.length){res.statusCode=403;return res.end(JSON.stringify({ok:false,message:"No bookmaker access is enabled for this API key"}));}
+    await new Promise(resolve=>setTimeout(resolve,650));
     const url=new URL("https://api.oddspapi.io/v4/odds");url.searchParams.set("apiKey",apiKey);url.searchParams.set("fixtureId",fixtureId);url.searchParams.set("bookmakers",books.join(","));
     const response=await fetch(url,{headers:{Accept:"application/json"}});
     const data=await response.json().catch(()=>({}));
