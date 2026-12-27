@@ -626,3 +626,16 @@ document.querySelectorAll('[data-payment-select]').forEach(btn=>btn.addEventList
   else start();
 })();
 </script>
+
+
+<style id="bp-betslip-many-selections-fix">
+/* Keep the odds calculator visible when the customer adds many selections. */
+#bp-slip-modal .bp-sheet{display:flex;flex-direction:column;max-height:88vh;overflow:hidden}
+#bp-slip-items{flex:0 1 auto;min-height:0;max-height:34vh;overflow-y:auto;overscroll-behavior:contain;padding-right:3px}
+#bp-slip-modal .bp-slip-summary{flex:0 0 auto;position:relative;z-index:2;background:#121a22}
+#bp-slip-modal #bp-stake,#bp-slip-modal #bp-place-bet,#bp-slip-modal #bp-deposit-to-bet,#bp-slip-modal #bp-bet-message,#bp-slip-modal .bp-note{flex:0 0 auto}
+@media(max-height:700px){
+ #bp-slip-items{max-height:27vh}
+ #bp-slip-modal .bp-note{max-height:7vh;overflow:auto}
+}
+</style>
