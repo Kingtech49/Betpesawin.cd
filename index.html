@@ -168,7 +168,7 @@ UUID;S.onUserData=function(raw){try{dbg("user_data",raw,S.blocked?"blocked: "+S.
    <div id="bp-cd-withdraw-box" style="margin-top:14px;padding-top:12px;border-top:1px solid #ddd">
     <strong>Withdraw funds</strong>
     <input id="bp-cd-withdraw-amount" type="number" min="1" step="1" placeholder="Withdrawal amount (CDF)" style="width:100%;padding:11px;margin:8px 0;box-sizing:border-box">
-    <select id="bp-cd-withdraw-method" style="width:100%;padding:11px;margin:4px 0"><option value="Orange Money">Orange Money</option><option value="Airtel Money">Airtel Money</option><option value="M-Pesa (Vodacom)">M-Pesa (Vodacom)</option></select>
+    <div class="bp-payment-title bp-withdraw-method-title">Choose withdrawal method</div><div class="bp-payment-grid bp-withdraw-payment-grid" role="group" aria-label="Withdrawal payment methods"><button type="button" class="bp-payment-card bp-withdraw-card is-selected" data-payment-select="withdraw" data-method="Orange Money"><span class="bp-payment-logo bp-orange">O</span><span><strong>Orange Money</strong><small>Receive funds</small></span><span class="bp-payment-check">✓</span></button><button type="button" class="bp-payment-card bp-withdraw-card" data-payment-select="withdraw" data-method="Airtel Money"><span class="bp-payment-logo bp-airtel">A</span><span><strong>Airtel Money</strong><small>Receive funds</small></span><span class="bp-payment-check">✓</span></button><button type="button" class="bp-payment-card bp-withdraw-card" data-payment-select="withdraw" data-method="M-Pesa (Vodacom)"><span class="bp-payment-logo bp-voda">M</span><span><strong>M-Pesa</strong><small>Vodacom</small></span><span class="bp-payment-check">✓</span></button></div><select id="bp-cd-withdraw-method" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><option value="Orange Money">Orange Money</option><option value="Airtel Money">Airtel Money</option><option value="M-Pesa (Vodacom)">M-Pesa (Vodacom)</option></select>
     <input id="bp-cd-withdraw-details" placeholder="Mobile money number / payout details" style="width:100%;padding:11px;margin:8px 0;box-sizing:border-box">
     <button id="bp-cd-withdraw-submit" type="button" style="width:100%;padding:12px;border:0;border-radius:8px;background:#25313c;color:white;font-weight:800">Submit Withdrawal Request</button>
     <div id="bp-cd-withdraw-history" style="font-size:13px;margin-top:8px"></div>
@@ -410,6 +410,13 @@ a[href*="/casino"],a[href*="/virtual-lobby"],a[href*="/aviator-crash-game"],a[hr
   if(window.MutationObserver){new MutationObserver(cleanSportsOnly).observe(document.documentElement,{childList:true,subtree:true});}
 })();
 </script>
+
+<style id="bp-visible-withdraw-methods">
+#bp-cd-account .bp-withdraw-method-title{margin-top:12px}
+#bp-cd-account .bp-withdraw-payment-grid{margin-bottom:10px}
+#bp-cd-account .bp-withdraw-card{min-height:62px}
+#bp-cd-account .bp-payment-grid{scroll-margin-top:12px}
+</style>
 </body></html>
 
 <style id="bp-payment-method-visibility">
@@ -426,9 +433,10 @@ a[href*="/casino"],a[href*="/virtual-lobby"],a[href*="/aviator-crash-game"],a[hr
 @media(max-width:420px){#bp-cd-account .bp-payment-grid{grid-template-columns:1fr}#bp-cd-account .bp-payment-card{min-height:58px;padding:9px 12px}#bp-cd-account .bp-payment-card strong{font-size:13px}#bp-cd-account .bp-payment-card small{font-size:11px}}
 </style>
 <script id="bp-payment-method-visibility-script">
-document.querySelectorAll('[data-payment-select="deposit"]').forEach(btn=>btn.addEventListener('click',()=>{
- const select=document.getElementById('bp-cd-deposit-method');if(!select)return;
+document.querySelectorAll('[data-payment-select]').forEach(btn=>btn.addEventListener('click',()=>{
+ const kind=btn.dataset.paymentSelect;
+ const select=document.getElementById(kind==='deposit'?'bp-cd-deposit-method':'bp-cd-withdraw-method');if(!select)return;
  select.value=btn.dataset.method;
- document.querySelectorAll('[data-payment-select="deposit"]').forEach(x=>x.classList.toggle('is-selected',x===btn));
+ document.querySelectorAll('[data-payment-select="'+kind+'"]').forEach(x=>x.classList.toggle('is-selected',x===btn));
 }));
 </script>
