@@ -24,7 +24,7 @@ module.exports = async function handler(req, res) {
     const to=new Date(from.getTime()+7*24*60*60*1000);
     const rows=await api("fixtures",{sportId:10,from:from.toISOString(),to:to.toISOString(),statusId:0,hasOdds:true,bookmakers:books.length?books.join(","):undefined,language:"en"});
     const list=Array.isArray(rows)?rows:[];
-    const fixtures=list.filter(f=>f.statusId===0&&f.hasOdds===true&&f.participant1Name&&f.participant2Name&&!/simulated reality|\\bsrl\\b|virtual|esoccer|e-soccer|cyber/i.test([f.tournamentName,f.categoryName,f.sportName].filter(Boolean).join(" "))
+    const fixtures=list.filter(f=>f.statusId===0&&f.hasOdds===true&&f.participant1Name&&f.participant2Name&&!/simulated reality|\\bsrl\\b|virtual|esoccer|e-soccer|cyber/i.test([f.tournamentName,f.categoryName,f.sportName].filter(Boolean).join(" ")))
       .sort((a,b)=>new Date(a.startTime)-new Date(b.startTime)).slice(0,21)
       .map(f=>({provider:"oddspapi",provider_event_id:f.fixtureId,sport_key:"soccer",competition_name:[f.categoryName,f.tournamentName].filter(Boolean).join(" · ")||"Football",home_team:f.participant1Name,away_team:f.participant2Name,starts_at:f.startTime,match_status:"NS",provider_updated_at:f.updatedAt||null}));
     return res.end(JSON.stringify({ok:true,provider:"OddsPapi",fixtures,count:fixtures.length,windowDays:7}));
