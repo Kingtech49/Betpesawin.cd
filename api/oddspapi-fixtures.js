@@ -1,5 +1,5 @@
 module.exports = async function handler(req, res) {
-  res.setHeader("Cache-Control", "public, s-maxage=45, stale-while-revalidate=90");
+  res.setHeader("Cache-Control", "public, s-maxage=21600, stale-while-revalidate=3600");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   if (req.method !== "GET") { res.statusCode=405; return res.end(JSON.stringify({ok:false,message:"Method not allowed"})); }
   const apiKey=process.env.ODDSPAPI_API_KEY;
@@ -15,6 +15,7 @@ module.exports = async function handler(req, res) {
   };
   try{
     const account=await api("account");
+    await new Promise(resolve=>setTimeout(resolve,650));
     const active=(account.subscriptions||[]).filter(s=>s.is_active);
     const sports=new Set(active.flatMap(s=>s.sport_ids||[]));
     if(sports.size && !sports.has(10)){res.statusCode=200;return res.end(JSON.stringify({ok:true,fixtures:[],message:"Football is not included in this API plan."}));}
