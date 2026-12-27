@@ -183,7 +183,7 @@ UUID;S.onUserData=function(raw){try{dbg("user_data",raw,S.blocked?"blocked: "+S.
     <p class="bp-wallet-note">Your withdrawal will be processed only after admin approval.</p>
    </section>
    <button id="bp-cd-admin-open" type="button" style="display:none;width:100%;padding:12px;margin-top:12px;border:0;border-radius:8px;background:#25313c;color:#fff;font-weight:800">Admin Dashboard</button>
-   <button id="bp-cd-my-bets-toggle" type="button" style="margin-top:10px;padding:10px;border:1px solid #bbb;border-radius:8px;background:white;width:100%;font-weight:700">My Bets</button><div id="bp-cd-my-bets" style="display:none;margin-top:10px"></div><button id="bp-cd-logout" type="button" style="margin-top:10px;padding:10px;border:1px solid #bbb;border-radius:8px;background:white;width:100%">Log Out</button>
+   <button id="bp-cd-my-bets-toggle" type="button" style="margin-top:10px;padding:10px;border:1px solid #bbb;border-radius:8px;background:white;width:100%;font-weight:700">My Bets</button><div id="bp-cd-my-bets" style="display:none;margin-top:10px"></div><button id="bp-cd-statement-toggle" type="button" style="margin-top:8px;padding:10px;border:1px solid #bbb;border-radius:8px;background:white;width:100%;font-weight:700">Statement &amp; Account Activity</button><section id="bp-cd-statement" style="display:none;margin-top:10px;padding:12px;border:1px solid #d7ddd4;border-radius:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><strong>Recent account activity</strong><button id="bp-cd-statement-refresh" type="button" style="padding:7px 10px">Refresh</button></div><div id="bp-cd-statement-list" style="margin-top:8px;font-size:13px">Open this section to view your account activity.</div></section><button id="bp-cd-logout" type="button" style="margin-top:10px;padding:10px;border:1px solid #bbb;border-radius:8px;background:white;width:100%">Log Out</button>
   </div>
   <div id="bp-cd-status" aria-live="polite"></div>
  </div>
@@ -484,6 +484,40 @@ document.querySelectorAll('#bp-wallet-tabs [data-wallet-tab]').forEach(btn=>btn.
 }));
 </script>
 
+
+<script id="bp-cd-statement-feature">
+(function(){
+ const $=id=>document.getElementById(id);
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=v=>'CDF '+Number(v||0).toLocaleString('en-US',{maximumFractionDigits:0});
+ async function loadStatement(){
+  const box=$('bp-cd-statement-list'),client=window.betpesawinClient;
+  if(!box)return;
+  if(!client){box.textContent='Please log in to view your statement.';return}
+  box.textContent='Loading account activity…';
+  const {data:{user}}=await client.auth.getUser();
+  if(!user){box.textContent='Please log in to view your statement.';return}
+  const {data,error}=await client.from('wallet_transactions').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30);
+  if(error){box.textContent='Your account activity is temporarily unavailable.';return}
+  if(!data?.length){box.textContent='No wallet transactions have been recorded yet.';return}
+  box.innerHTML=data.map(x=>{
+   const type=esc(x.transaction_type||x.type||'Account transaction');
+   const amount=money(x.amount_cdf??x.amount??0);
+   const date=x.created_at?new Date(x.created_at).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'Date unavailable';
+   const detail=esc(x.reason||x.description||x.reference||'');
+   return '<article style="padding:10px 0;border-top:1px solid #d7ddd4"><div style="display:flex;justify-content:space-between;gap:8px"><strong>'+type+'</strong><strong>'+amount+'</strong></div><small style="display:block;color:#687368;margin-top:4px">'+esc(date)+'</small>'+(detail?'<small style="display:block;margin-top:3px">'+detail+'</small>':'')+'</article>';
+  }).join('');
+ }
+ const toggle=$('bp-cd-statement-toggle'),panel=$('bp-cd-statement');
+ toggle?.addEventListener('click',async()=>{
+  const opening=panel.style.display==='none';
+  panel.style.display=opening?'block':'none';
+  toggle.setAttribute('aria-expanded',opening?'true':'false');
+  if(opening)await loadStatement();
+ });
+ $('bp-cd-statement-refresh')?.addEventListener('click',loadStatement);
+})();
+</script>
 </body></html>
 
 <style id="bp-payment-method-visibility">
