@@ -1,5 +1,27 @@
+let accountBooksCache = null;
+let accountBooksUntil = 0;
+let accountBooksPromise = null;
+async function getActiveBooks(apiKey) {
+  if (accountBooksCache && Date.now() < accountBooksUntil) return accountBooksCache;
+  if (!accountBooksPromise) {
+    accountBooksPromise = (async () => {
+      const accountUrl = new URL("https://api.oddspapi.io/v4/account");
+      accountUrl.searchParams.set("apiKey", apiKey);
+      const ar = await fetch(accountUrl, { headers: { Accept: "application/json" } });
+      const account = await ar.json().catch(() => ({}));
+      if (!ar.ok) throw Object.assign(new Error("Account verification failed"), { status: ar.status, code: account.code || account.errorCode });
+      const active = (account.subscriptions || []).filter(s => s.is_active);
+      const books = [...new Set(active.flatMap(s => Object.keys(s.bookmakers || {})))];
+      if (!books.length) throw Object.assign(new Error("No bookmaker access is enabled"), { status: 403 });
+      accountBooksCache = books;
+      accountBooksUntil = Date.now() + 5 * 60 * 1000;
+      return books;
+    })().finally(() => { accountBooksPromise = null; });
+  }
+  return accountBooksPromise;
+}
 module.exports = async function handler(req, res) {
-  res.setHeader("Cache-Control", "private, max-age=10, stale-while-revalidate=20");
+  res.setHeader("Cache-Control", "public, s-maxage=20, stale-while-revalidate=60");
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   if(req.method!=="GET"){res.statusCode=405;return res.end(JSON.stringify({ok:false,message:"Method not allowed"}));}
   const fixtureId=String(req.query&&req.query.fixtureId||"");
@@ -7,17 +29,11 @@ module.exports = async function handler(req, res) {
   const apiKey=process.env.ODDSPAPI_API_KEY;
   if(!apiKey){res.statusCode=503;return res.end(JSON.stringify({ok:false,message:"Odds provider is not configured"}));}
   try{
-    const accountUrl=new URL("https://api.oddspapi.io/v4/account");accountUrl.searchParams.set("apiKey",apiKey);
-    const ar=await fetch(accountUrl,{headers:{Accept:"application/json"}});
-    const account=await ar.json().catch(()=>({}));
-    if(!ar.ok)throw Object.assign(new Error("Account verification failed"),{status:ar.status,code:account.code||account.errorCode});
-    const active=(account.subscriptions||[]).filter(s=>s.is_active);
-    const books=[...new Set(active.flatMap(s=>Object.keys(s.bookmakers||{})))];
-    if(!books.length){res.statusCode=403;return res.end(JSON.stringify({ok:false,message:"No bookmaker access is enabled for this API key"}));}
+    const books=await getActiveBooks(apiKey);
     const preferred=["betpawa","betika","1xbet","22bet","betway","sportybet","melbet","betwinner","18bet","betfair-ex","pinnacle"];
     const selected=preferred.flatMap(p=>books.filter(b=>b.toLowerCase()===p||b.toLowerCase().startsWith(p+".")||b.toLowerCase().startsWith(p+"+"))).slice(0,12);
     const requestBooks=selected.length?selected:books.slice(0,12);
-    await new Promise(resolve=>setTimeout(resolve,650));
+    await new Promise(resolve=>setTimeout(resolve,150));
     const url=new URL("https://api.oddspapi.io/v4/odds");url.searchParams.set("apiKey",apiKey);url.searchParams.set("fixtureId",fixtureId);url.searchParams.set("bookmakers",requestBooks.join(","));
     const response=await fetch(url,{headers:{Accept:"application/json"}});
     const data=await response.json().catch(()=>({}));
