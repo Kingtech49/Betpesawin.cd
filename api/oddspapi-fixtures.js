@@ -10,7 +10,7 @@ module.exports = async function handler(req, res) {
     Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&v!=="")url.searchParams.set(k,String(v));});
     const response=await fetch(url,{headers:{Accept:"application/json"}});
     const body=await response.json().catch(()=>({}));
-    if(!response.ok){const e=new Error("Odds provider request failed");e.status=response.status;e.code=body.code||body.errorCode||null;throw e;}
+    if(!response.ok){const detail=body.error&&typeof body.error==="object"?body.error:body;const e=new Error("Odds provider request failed");e.status=response.status;e.code=detail.code||body.code||body.errorCode||null;e.retryMs=Number(detail.retryMs||body.retryMs||0)||null;throw e;}
     return body;
   };
   try{
@@ -30,6 +30,6 @@ module.exports = async function handler(req, res) {
     return res.end(JSON.stringify({ok:true,provider:"OddsPapi",fixtures,count:fixtures.length,windowDays:14}));
   }catch(e){
     res.statusCode=e.status||502;
-    return res.end(JSON.stringify({ok:false,message:"Could not load upcoming matches",providerStatus:e.status||null,providerCode:e.code||null}));
+    return res.end(JSON.stringify({ok:false,message:"Could not load upcoming matches",providerStatus:e.status||null,providerCode:e.code||null,retryMs:e.retryMs||null}));
   }
 };
