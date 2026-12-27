@@ -37,12 +37,12 @@ module.exports = async function handler(req, res) {
     const url=new URL("https://api.oddspapi.io/v4/odds");url.searchParams.set("apiKey",apiKey);url.searchParams.set("fixtureId",fixtureId);url.searchParams.set("bookmakers",requestBooks.join(","));
     const response=await fetch(url,{headers:{Accept:"application/json"}});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw Object.assign(new Error("Odds request failed"),{status:response.status,code:data.code||data.errorCode});
+    if(!response.ok){const err=data.error&&typeof data.error==="object"?data.error:data;throw Object.assign(new Error("Odds request failed"),{status:response.status,code:err.code||data.code||data.errorCode,retryMs:Number(err.retryMs||data.retryMs||0)||null});}
     const bookmakerOdds=data.bookmakerOdds&&typeof data.bookmakerOdds==="object"?data.bookmakerOdds:{};
     const validBooks=Object.entries(bookmakerOdds).filter(([,b])=>b&&b.bookmakerIsActive!==false&&b.suspended!==true);
     return res.end(JSON.stringify({ok:true,fixtureId,hasOdds:validBooks.length>0,bookmakerOdds:Object.fromEntries(validBooks),bookmakerCount:validBooks.length,updatedAt:data.updatedAt||null}));
   }catch(e){
     res.statusCode=e.status||502;
-    return res.end(JSON.stringify({ok:false,message:"Could not load verified match odds",providerStatus:e.status||null,providerCode:e.code||null}));
+    return console.error("oddspapi odds upstream error",{status:e.status||null,code:e.code||null,retryMs:e.retryMs||null});res.end(JSON.stringify({ok:false,message:"Could not load verified match odds",providerStatus:e.status||null,providerCode:e.code||null,retryMs:e.retryMs||null}));
   }
 };
