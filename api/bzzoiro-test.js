@@ -59,14 +59,17 @@ module.exports = async function handler(req, res) {
       const id = event.id ?? event.event_id;
       if (!id) return { id: null, odds_available: false };
       try {
-        const payload = await get(`/events/${encodeURIComponent(id)}/odds/`);
-        const odds = payload.odds || {};
-        const home = odds.home_win;
-        const draw = odds.draw;
-        const away = odds.away_win;
-        const available = [home, draw, away].every(
-          value => Number.isFinite(Number(value)) && Number(value) > 1
-        );
+        const payload = await get(`/odds/?event_id=${encodeURIComponent(id)}&market=1x2&is_live=false&limit=10`);
+        const rows = Array.isArray(payload) ? payload : (payload.results || []);
+        const byOutcome = {};
+        for (const row of rows) {
+          const outcome = String(row.outcome || "").toUpperCase();
+          const price = Number(row.decimal_odds);
+          if (["HOME", "DRAW", "AWAY"].includes(outcome) && Number.isFinite(price) && price > 1) {
+            byOutcome[outcome] = price;
+          }
+        }
+        const available = ["HOME", "DRAW", "AWAY"].every(key => byOutcome[key] > 1);
         return {
           id,
           home: event.home_team?.name || event.home_team || event.home || null,
@@ -75,10 +78,12 @@ module.exports = async function handler(req, res) {
           kickoff: event.event_date || event.start_time || event.date || null,
           status: event.status || null,
           odds_available: available,
-          odds: available ? { home: Number(home), draw: Number(draw), away: Number(away) } : null,
-          last_update_at: payload.last_update_at || null,
-          next_update_at: payload.next_update_at || null,
-          update_reason: payload.update_reason || null
+          odds: available ? { home: byOutcome.HOME, draw: byOutcome.DRAW, away: byOutcome.AWAY } : null,
+          rows_returned: rows.length,
+          updated_at: rows.reduce((latest, row) => {
+            const stamp = row.updated_at || "";
+            return stamp > latest ? stamp : latest;
+          }, "") || null
         };
       } catch (error) {
         return {
