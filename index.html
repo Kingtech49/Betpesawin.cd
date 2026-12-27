@@ -206,21 +206,37 @@ $('bp-cd-close').addEventListener('click',close);modal.addEventListener('click',
  async function refresh(){
   if(!client)return;
   const {data:{session}}=await client.auth.getSession();
-  const confirmed=!!(session&&session.user&&(session.user.email_confirmed_at||session.user.phone_confirmed_at));
+  const user=session&&session.user;
+  const confirmed=!!(user&&(user.email_confirmed_at||user.phone_confirmed_at));
   if(!confirmed){
    $('bp-cd-auth').style.display='block';
    $('bp-cd-account').style.display='none';
    return;
   }
+  const approval=await client.from('account_approvals').select('status').eq('user_id',user.id).maybeSingle();
+  if(approval.error||!approval.data){
+   $('bp-cd-auth').style.display='block';
+   $('bp-cd-account').style.display='none';
+   say('We could not verify your account approval. Please try again later.');
+   await client.auth.signOut();
+   return;
+  }
+  if(approval.data.status!=='approved'){
+   $('bp-cd-auth').style.display='block';
+   $('bp-cd-account').style.display='none';
+   await client.auth.signOut();
+   say(approval.data.status==='rejected'?'Your registration was not approved. Please contact support.':'Your email is verified. Your registration is waiting for admin approval.');
+   return;
+  }
   $('bp-cd-auth').style.display='none';
   $('bp-cd-account').style.display='block';
-  const {data,error}=await client.from('wallets').select('balance_cdf').eq('user_id',session.user.id).maybeSingle();
+  const {data,error}=await client.from('wallets').select('balance_cdf').eq('user_id',user.id).maybeSingle();
   if(error){say('Your wallet could not be loaded. Please try again.');return;}
   $('bp-cd-balance').textContent=money(data?.balance_cdf||0);
  }
  async function init(){if(!window.supabase){say('Account service is unavailable. Reload the page.');return}client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);window.betpesawinClient=client;window.betpesawinOpenAccount=open;window.betpesawinSetAccountMode=setMode;client.auth.onAuthStateChange(()=>setTimeout(refresh,0));await refresh()}
- $('bp-cd-submit').addEventListener('click',async()=>{if(!client){say('Account service is loading. Try again.');return}say('Please wait…');const email=$('bp-cd-email').value.trim(),password=$('bp-cd-password').value,phone=$('bp-cd-phone').value.trim();if(!email||!password){say('Enter your email and password.');return}let r;if(mode==='signup'){const firstName=$('bp-cd-first-name').value.trim(),lastName=$('bp-cd-last-name').value.trim();if(!firstName||!lastName||!phone){say('Enter your first name, surname and DR Congo phone number.');return}r=await client.auth.signUp({email,password,options:{data:{first_name:firstName,last_name:lastName,full_name:firstName+' '+lastName,phone,country_code:'CD'}}});}else{r=await client.auth.signInWithPassword({email,password})}if(r.error){const m=(r.error.message||'').toLowerCase();say(m.includes('invalid login')?'Email or password is incorrect.':m.includes('already registered')?'This email is already registered. Try logging in.':'We could not complete that request. Check your details and try again.');return}say(mode==='signup'?'Account created. Confirm your email, then log in to access your CDF wallet and deposit.':'Logged in.');await refresh()});
- $('bp-cd-deposit').addEventListener('click',async()=>{if(!client)return;const {data:{user}}=await client.auth.getUser();if(!user){say('Please create an account or log in before depositing.');return}if(!user.email_confirmed_at&&!user.phone_confirmed_at){say('Please verify your account before depositing.');return}const amount=Number($('bp-cd-deposit-amount').value),method=$('bp-cd-deposit-method').value,reference=$('bp-cd-deposit-reference').value.trim();if(!Number.isFinite(amount)||amount<50000){say('Minimum deposit is 50,000 CDF.');return}if(!reference){say('Enter the payment transaction reference.');return}say('Submitting request…');const {error}=await client.from('deposit_requests').insert({user_id:user.id,amount_cdf:amount,payment_method:method,proof_url:reference,status:'pending'});say(error?'We could not submit your deposit request. Check the details and try again.':'Deposit request submitted for admin review. Your balance will update after approval.');});
+ $('bp-cd-submit').addEventListener('click',async()=>{if(!client){say('Account service is loading. Try again.');return}say('Please wait…');const email=$('bp-cd-email').value.trim(),password=$('bp-cd-password').value,phone=$('bp-cd-phone').value.trim();if(!email||!password){say('Enter your email and password.');return}let r;if(mode==='signup'){const firstName=$('bp-cd-first-name').value.trim(),lastName=$('bp-cd-last-name').value.trim();if(!firstName||!lastName||!phone){say('Enter your first name, surname and DR Congo phone number.');return}r=await client.auth.signUp({email,password,options:{data:{first_name:firstName,last_name:lastName,full_name:firstName+' '+lastName,phone,country_code:'CD'}}});}else{r=await client.auth.signInWithPassword({email,password})}if(r.error){const m=(r.error.message||'').toLowerCase();say(m.includes('invalid login')?'Email or password is incorrect.':m.includes('already registered')?'This email is already registered. Try logging in.':'We could not complete that request. Check your details and try again.');return}say(mode==='signup'?'Registration received. Please confirm your email, then wait for admin approval before logging in.':'Checking your account…');await refresh()});
+ $('bp-cd-deposit').addEventListener('click',async()=>{if(!client)return;const {data:{user}}=await client.auth.getUser();if(!user){say('Please create an account or log in before depositing.');return}if(!user.email_confirmed_at&&!user.phone_confirmed_at){say('Please verify your email before depositing.');return}const approval=await client.from('account_approvals').select('status').eq('user_id',user.id).maybeSingle();if(approval.error||approval.data?.status!=='approved'){say('Your account must be approved before depositing.');return}const amount=Number($('bp-cd-deposit-amount').value),method=$('bp-cd-deposit-method').value,reference=$('bp-cd-deposit-reference').value.trim();if(!Number.isFinite(amount)||amount<50000){say('Minimum deposit is 50,000 CDF.');return}if(!reference){say('Enter the payment transaction reference.');return}say('Submitting request…');const {error}=await client.from('deposit_requests').insert({user_id:user.id,amount_cdf:amount,payment_method:method,proof_url:reference,status:'pending'});say(error?'We could not submit your deposit request. Check the details and try again.':'Deposit request submitted for admin review. Your balance will update after approval.');});
  $('bp-cd-logout').addEventListener('click',async()=>{if(client){await client.auth.signOut();say('Logged out.');setMode('login');$('bp-cd-my-bets').style.display='none'}});
  init();
 })();
@@ -331,7 +347,7 @@ $('bp-cd-close').addEventListener('click',close);modal.addEventListener('click',
  }
  $('bp-cd-withdraw-submit')?.addEventListener('click',async()=>{
   const u=await bpCurrentUser();if(!u){say('Please create an account or log in before withdrawing.');return}
-  if(!u.email_confirmed_at&&!u.phone_confirmed_at){say('Please verify your account before withdrawing.');return}
+  if(!u.email_confirmed_at&&!u.phone_confirmed_at){say('Please verify your email before withdrawing.');return}const approval=await client.from('account_approvals').select('status').eq('user_id',u.id).maybeSingle();if(approval.error||approval.data?.status!=='approved'){say('Your account must be approved before withdrawing.');return}
   const amount=Number($('bp-cd-withdraw-amount').value),method=$('bp-cd-withdraw-method').value,details=$('bp-cd-withdraw-details').value.trim();
   if(!Number.isFinite(amount)||amount<=0||!details){say('Enter a valid withdrawal amount and payout details.');return}
   const btn=$('bp-cd-withdraw-submit');btn.disabled=true;say('Submitting withdrawal request…');
