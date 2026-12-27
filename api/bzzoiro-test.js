@@ -50,7 +50,10 @@ module.exports = async function handler(req, res) {
       `/events/?status=upcoming&date_from=${dateFrom}&date_to=${dateTo}&limit=200`
     );
     const allEvents = Array.isArray(feed) ? feed : (feed.results || []);
-    const events = allEvents.slice(0, 20);
+    const events = allEvents
+      .slice()
+      .sort((a, b) => new Date(a.event_date || a.start_time || a.date || 0) - new Date(b.event_date || b.start_time || b.date || 0))
+      .slice(0, 20);
 
     const checked = await Promise.all(events.map(async event => {
       const id = event.id ?? event.event_id;
