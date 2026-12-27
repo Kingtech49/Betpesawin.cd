@@ -137,7 +137,7 @@ th{color:var(--muted)}
 <h2>Deposit requests</h2>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Client ID</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+<thead><tr><th>Client ID</th><th>Amount</th><th>Method / proof</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
 <tbody id="depositsRows"></tbody>
 </table>
 </div>
@@ -147,7 +147,7 @@ th{color:var(--muted)}
 <h2>Withdrawal requests</h2>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Client ID</th><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+<thead><tr><th>Client ID</th><th>Amount</th><th>Method / payout details</th><th>Status</th><th>Date</th><th>Action</th></tr></thead>
 <tbody id="withdrawalsRows"></tbody>
 </table>
 </div>
@@ -302,8 +302,8 @@ msg("Loading…");
 const [p,w,d,wd,t,a,r]=await Promise.all([
 supabase.from("profiles").select("id,full_name,phone,country_code,created_at").order("created_at",{ascending:false}).limit(1000),
 supabase.from("wallets").select("user_id,balance_cdf"),
-supabase.from("deposit_requests").select("user_id,amount_cdf,payment_method,status,created_at").order("created_at",{ascending:false}).limit(200),
-supabase.from("withdrawal_requests").select("user_id,amount_cdf,payment_method,status,created_at").order("created_at",{ascending:false}).limit(200),
+supabase.from("deposit_requests").select("id,user_id,amount_cdf,payment_method,proof_url,status,created_at").order("created_at",{ascending:false}).limit(200),
+supabase.from("withdrawal_requests").select("id,user_id,amount_cdf,payment_method,payout_details,status,created_at").order("created_at",{ascending:false}).limit(200),
 supabase.from("wallet_transactions").select("user_id,transaction_type,amount_cdf,balance_before_cdf,balance_after_cdf,reason,created_at").order("created_at",{ascending:false}).limit(200),
 supabase.from("admin_audit_log").select("admin_id,action,target_user_id,amount_cdf,reason,created_at").order("created_at",{ascending:false}).limit(200),
 supabase.from("account_approvals").select("user_id,email,status,created_at,reviewed_at,review_reason").order("created_at",{ascending:false}).limit(1000)
@@ -329,14 +329,18 @@ document.querySelectorAll("[data-approve-account]").forEach(b=>b.onclick=()=>rev
 document.querySelectorAll("[data-reject-account]").forEach(b=>b.onclick=()=>reviewAccount(b.dataset.rejectAccount,"rejected"));
 
 fill("depositsRows",d.data.map(x=>`<tr>
-<td>${safe(x.user_id)}</td><td>${money(x.amount_cdf)}</td>
-<td>${safe(x.payment_method)}</td><td>${safe(x.status)}</td><td>${date(x.created_at)}</td>
+<td>${safe(String(x.user_id).slice(0,8))}…</td><td>${money(x.amount_cdf)}</td>
+<td>${safe(x.payment_method)}${x.proof_url?`<br><a href="${safe(x.proof_url)}" target="_blank" rel="noopener">View proof</a>`:''}</td><td><span class="pill">${safe(x.status)}</span></td><td>${date(x.created_at)}</td>
+<td>${x.status==="pending"?`<div class="actions"><button data-review-deposit="${safe(x.id)}" data-decision="approved">Approve</button><button class="secondary" data-review-deposit="${safe(x.id)}" data-decision="rejected">Reject</button></div>`:"—"}</td>
 </tr>`).join(""));
+document.querySelectorAll("[data-review-deposit]").forEach(b=>b.onclick=()=>reviewPaymentRequest("deposit",b.dataset.reviewDeposit,b.dataset.decision));
 
 fill("withdrawalsRows",wd.data.map(x=>`<tr>
-<td>${safe(x.user_id)}</td><td>${money(x.amount_cdf)}</td>
-<td>${safe(x.payment_method)}</td><td>${safe(x.status)}</td><td>${date(x.created_at)}</td>
+<td>${safe(String(x.user_id).slice(0,8))}…</td><td>${money(x.amount_cdf)}</td>
+<td>${safe(x.payment_method)}<br><small class="muted">${safe(JSON.stringify(x.payout_details||{}))}</small></td><td><span class="pill">${safe(x.status)}</span></td><td>${date(x.created_at)}</td>
+<td>${x.status==="pending"?`<div class="actions"><button data-review-withdrawal="${safe(x.id)}" data-decision="approved">Approve</button><button class="secondary" data-review-withdrawal="${safe(x.id)}" data-decision="rejected">Reject</button></div>`:"—"}</td>
 </tr>`).join(""));
+document.querySelectorAll("[data-review-withdrawal]").forEach(b=>b.onclick=()=>reviewPaymentRequest("withdrawal",b.dataset.reviewWithdrawal,b.dataset.decision));
 
 fill("transactionsRows",t.data.map(x=>`<tr>
 <td>${safe(x.user_id)}</td><td>${safe(x.transaction_type)}</td>
@@ -351,6 +355,26 @@ fill("auditRows",a.data.map(x=>`<tr>
 </tr>`).join(""));
 
 msg("");
+}
+
+async function reviewPaymentRequest(kind,requestId,decision){
+if(!admin||!["approved","rejected"].includes(decision))return;
+const label=kind==="deposit"?"deposit":"withdrawal";
+if(!confirm((decision==="approved"?"Approve this ":"Reject this ")+label+" request?"))return;
+msg("Reviewing "+label+" request…");
+const rpc=kind==="deposit"?"admin_review_deposit_request":"admin_review_withdrawal_request";
+const{error}=await supabase.rpc(rpc,{
+p_request_id:requestId,
+p_decision:decision,
+p_reason:decision==="approved"?"Approved by administrator":"Rejected by administrator"
+});
+if(error){
+msg("Could not review this request. It may already have been processed.",true);
+console.error("Payment request review error:",error);
+return;
+}
+msg(label.charAt(0).toUpperCase()+label.slice(1)+" request "+decision+".");
+await load();
 }
 
 async function reviewAccount(userId,decision){
