@@ -14,8 +14,11 @@ module.exports = async function handler(req, res) {
     const active=(account.subscriptions||[]).filter(s=>s.is_active);
     const books=[...new Set(active.flatMap(s=>Object.keys(s.bookmakers||{})))];
     if(!books.length){res.statusCode=403;return res.end(JSON.stringify({ok:false,message:"No bookmaker access is enabled for this API key"}));}
+    const preferred=["betpawa.cm","betika","1xbet","22bet","betway","sportybet","melbet","betwinner","18bet","betfair-ex","pinnacle"];
+    const selected=preferred.flatMap(p=>books.filter(b=>b.toLowerCase()===p||b.toLowerCase().startsWith(p+"+"))).slice(0,12);
+    const requestBooks=selected.length?selected:books.slice(0,12);
     await new Promise(resolve=>setTimeout(resolve,650));
-    const url=new URL("https://api.oddspapi.io/v4/odds");url.searchParams.set("apiKey",apiKey);url.searchParams.set("fixtureId",fixtureId);url.searchParams.set("bookmakers",books.join(","));
+    const url=new URL("https://api.oddspapi.io/v4/odds");url.searchParams.set("apiKey",apiKey);url.searchParams.set("fixtureId",fixtureId);url.searchParams.set("bookmakers",requestBooks.join(","));
     const response=await fetch(url,{headers:{Accept:"application/json"}});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw Object.assign(new Error("Odds request failed"),{status:response.status,code:data.code||data.errorCode});
