@@ -25,7 +25,7 @@ module.exports = async function handler(req, res) {
     const list=Array.isArray(rows)?rows:[];
     const fixtures=list.filter(f=>f.statusId===0&&f.hasOdds===true&&f.participant1Name&&f.participant2Name)
       .sort((a,b)=>new Date(a.startTime)-new Date(b.startTime)).slice(0,21)
-      .map(f=>({id:f.fixtureId,provider:"oddspapi",provider_event_id:f.fixtureId,sport_key:"soccer",competition_name:[f.categoryName,f.tournamentName].filter(Boolean).join(" · ")||"Football",home_team:f.participant1Name,away_team:f.participant2Name,starts_at:f.startTime,match_status:"NS",has_odds:true}));
+      .map(f=>({provider:"oddspapi",provider_event_id:f.fixtureId,sport_key:"soccer",competition_name:[f.categoryName,f.tournamentName].filter(Boolean).join(" · ")||"Football",home_team:f.participant1Name,away_team:f.participant2Name,starts_at:f.startTime,match_status:"NS",has_odds:true,provider_updated_at:f.updatedAt||null}));
     return res.end(JSON.stringify({ok:true,provider:"OddsPapi",fixtures,count:fixtures.length,windowDays:7}));
   }catch(e){
     res.statusCode=e.status||502;
