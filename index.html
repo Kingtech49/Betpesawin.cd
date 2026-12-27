@@ -469,3 +469,44 @@ document.querySelectorAll('[data-payment-select]').forEach(btn=>btn.addEventList
  document.querySelectorAll('[data-payment-select="'+kind+'"]').forEach(x=>x.classList.toggle('is-selected',x===btn));
 }));
 </script>
+
+<style id="bp-payment-dropdown-style">
+#bp-cd-account .bp-payment-dropdown{position:relative;margin:0 0 12px}
+#bp-cd-account .bp-payment-dropdown-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #52616e;border-radius:10px;background:#18232d;color:#fff;font-weight:800;text-align:left;cursor:pointer}
+#bp-cd-account .bp-payment-dropdown-trigger .bp-payment-current{display:flex;align-items:center;gap:9px}
+#bp-cd-account .bp-payment-dropdown-trigger .bp-payment-arrow{font-size:17px;transition:transform .15s}
+#bp-cd-account .bp-payment-dropdown.is-open .bp-payment-arrow{transform:rotate(180deg)}
+#bp-cd-account .bp-payment-dropdown-list{display:none;position:relative;z-index:5;margin-top:6px;padding:6px;border:1px solid #52616e;border-radius:10px;background:#101820;box-shadow:0 8px 22px #0005}
+#bp-cd-account .bp-payment-dropdown.is-open .bp-payment-dropdown-list{display:grid;grid-template-columns:1fr;gap:6px}
+#bp-cd-account .bp-payment-dropdown-list .bp-payment-card{width:100%;min-height:56px}
+</style>
+<script id="bp-payment-dropdown-script">
+(function(){
+ function setupPaymentDropdowns(){
+  document.querySelectorAll('#bp-cd-account .bp-payment-grid').forEach(function(grid){
+   if(grid.dataset.dropdownReady==='true')return;
+   var kind=grid.querySelector('[data-payment-select]')?.dataset.paymentSelect;
+   if(!kind)return;
+   grid.dataset.dropdownReady='true';
+   var selected=grid.querySelector('.bp-payment-card.is-selected')||grid.querySelector('.bp-payment-card');
+   var wrap=document.createElement('div');wrap.className='bp-payment-dropdown';
+   var trigger=document.createElement('button');trigger.type='button';trigger.className='bp-payment-dropdown-trigger';trigger.setAttribute('aria-expanded','false');
+   var current=document.createElement('span');current.className='bp-payment-current';
+   var arrow=document.createElement('span');arrow.className='bp-payment-arrow';arrow.textContent='⌄';
+   function updateLabel(card){
+    current.replaceChildren();
+    var logo=card.querySelector('.bp-payment-logo');var name=card.querySelector('strong');
+    if(logo)current.appendChild(logo.cloneNode(true));
+    var label=document.createElement('span');label.textContent=name?name.textContent:'Choose payment method';current.appendChild(label);
+   }
+   updateLabel(selected);
+   trigger.append(current,arrow);
+   var list=document.createElement('div');list.className='bp-payment-dropdown-list';
+   grid.parentNode.insertBefore(wrap,grid);wrap.append(trigger,list);list.appendChild(grid);
+   trigger.addEventListener('click',function(){var open=wrap.classList.toggle('is-open');trigger.setAttribute('aria-expanded',open?'true':'false')});
+   list.addEventListener('click',function(e){var card=e.target.closest('[data-payment-select]');if(!card)return;updateLabel(card);wrap.classList.remove('is-open');trigger.setAttribute('aria-expanded','false')});
+  });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupPaymentDropdowns,{once:true});else setupPaymentDropdowns();
+})();
+</script>
