@@ -158,7 +158,11 @@ UUID;S.onUserData=function(raw){try{dbg("user_data",raw,S.blocked?"blocked: "+S.
   <div id="bp-cd-account" style="display:none">
    <div id="bp-cd-wallet">Wallet balance: <strong id="bp-cd-balance">CDF 0</strong></div>
    <input id="bp-cd-deposit-amount" type="number" min="50000" step="1" placeholder="Deposit amount (minimum 50,000 CDF)">
-   <select id="bp-cd-deposit-method"><option value="Orange Money">Orange Money</option><option value="Airtel Money">Airtel Money</option><option value="M-Pesa (Vodacom)">M-Pesa (Vodacom)</option></select>
+   <div class="bp-payment-title">Choose your deposit method</div><div class="bp-payment-grid" role="group" aria-label="Deposit payment methods">
+<button type="button" class="bp-payment-card is-selected" data-payment-select="deposit" data-method="Orange Money"><span class="bp-payment-logo bp-orange">O</span><span><strong>Orange Money</strong><small>Mobile money</small></span><span class="bp-payment-check">✓</span></button>
+<button type="button" class="bp-payment-card" data-payment-select="deposit" data-method="Airtel Money"><span class="bp-payment-logo bp-airtel">A</span><span><strong>Airtel Money</strong><small>Mobile money</small></span><span class="bp-payment-check">✓</span></button>
+<button type="button" class="bp-payment-card" data-payment-select="deposit" data-method="M-Pesa (Vodacom)"><span class="bp-payment-logo bp-voda">M</span><span><strong>M-Pesa</strong><small>Vodacom</small></span><span class="bp-payment-check">✓</span></button>
+</div><select id="bp-cd-deposit-method" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><option value="Orange Money">Orange Money</option><option value="Airtel Money">Airtel Money</option><option value="M-Pesa (Vodacom)">M-Pesa (Vodacom)</option></select>
    <input id="bp-cd-deposit-reference" placeholder="Payment transaction reference">
    <button id="bp-cd-deposit" type="button" style="width:100%;padding:12px;border:0;border-radius:8px;background:#a8e900;font-weight:800">Submit Deposit Request</button>
    <div id="bp-cd-withdraw-box" style="margin-top:14px;padding-top:12px;border-top:1px solid #ddd">
@@ -407,3 +411,24 @@ a[href*="/casino"],a[href*="/virtual-lobby"],a[href*="/aviator-crash-game"],a[hr
 })();
 </script>
 </body></html>
+
+<style id="bp-payment-method-visibility">
+#bp-cd-account .bp-payment-title{font-weight:800;font-size:14px;color:inherit;margin:14px 0 9px}
+#bp-cd-account .bp-payment-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+#bp-cd-account .bp-payment-card{position:relative;display:flex;align-items:center;gap:8px;min-width:0;text-align:left;padding:11px 8px;border:2px solid #394653;border-radius:11px;background:#18232d;color:#fff;cursor:pointer;min-height:70px}
+#bp-cd-account .bp-payment-card strong{display:block;font-size:12px;line-height:1.25}
+#bp-cd-account .bp-payment-card small{display:block;color:#b8c4cd;font-size:10px;margin-top:4px}
+#bp-cd-account .bp-payment-card.is-selected{border-color:#a8e900;background:#24321d;box-shadow:0 0 0 1px #a8e900 inset}
+#bp-cd-account .bp-payment-logo{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:9px;color:white;font-weight:900;font-size:16px}
+#bp-cd-account .bp-orange{background:#f58220}#bp-cd-account .bp-airtel{background:#ed1c24}#bp-cd-account .bp-voda{background:#e60000}
+#bp-cd-account .bp-payment-check{display:none;position:absolute;right:6px;top:4px;color:#a8e900;font-weight:900}
+#bp-cd-account .bp-payment-card.is-selected .bp-payment-check{display:block}
+@media(max-width:420px){#bp-cd-account .bp-payment-grid{grid-template-columns:1fr}#bp-cd-account .bp-payment-card{min-height:58px;padding:9px 12px}#bp-cd-account .bp-payment-card strong{font-size:13px}#bp-cd-account .bp-payment-card small{font-size:11px}}
+</style>
+<script id="bp-payment-method-visibility-script">
+document.querySelectorAll('[data-payment-select="deposit"]').forEach(btn=>btn.addEventListener('click',()=>{
+ const select=document.getElementById('bp-cd-deposit-method');if(!select)return;
+ select.value=btn.dataset.method;
+ document.querySelectorAll('[data-payment-select="deposit"]').forEach(x=>x.classList.toggle('is-selected',x===btn));
+}));
+</script>
