@@ -102,6 +102,7 @@ th{color:var(--muted)}
 
 <nav class="tabs">
 <button class="active" data-tab="clients">Clients & balances</button>
+<button data-tab="registrations">Registrations</button>
 <button data-tab="deposits">Deposits</button>
 <button data-tab="withdrawals">Withdrawals</button>
 <button data-tab="transactions">Transactions</button>
@@ -112,6 +113,12 @@ th{color:var(--muted)}
 
 <section class="panel">
 
+<div id="registrationsView" class="hidden">
+<h2>Registration approvals</h2>
+<p class="muted">Email-verified customers remain pending until an administrator approves them.</p>
+<div class="tablewrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Client ID</th><th>Status</th><th>Registered</th><th>Action</th></tr></thead><tbody id="registrationsRows"></tbody></table></div>
+</div>
+
 <div id="clientsView">
 <h2>Clients & wallet balances</h2>
 <div class="toolbar">
@@ -120,7 +127,7 @@ th{color:var(--muted)}
 </div>
 <div class="tablewrap">
 <table>
-<thead><tr><th>Client</th><th>Phone</th><th>Client ID</th><th>Balance (CDF)</th><th>Action</th></tr></thead>
+<thead><tr><th>Client</th><th>Phone</th><th>Client ID</th><th>Balance (CDF)</th><th>Account status</th><th>Action</th></tr></thead>
 <tbody id="clientsRows"></tbody>
 </table>
 </div>
@@ -260,7 +267,7 @@ const money=n=>Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2});
 const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=v=>v?new Date(v).toLocaleString():"—";
 
-let admin=null,clients=[],selected=null,bets=[];
+let admin=null,clients=[],selected=null,bets=[],accountApprovals=[];
 
 function msg(t,bad=false){
 $("message").innerHTML=t?`<div class="notice ${bad?"bad":""}">${safe(t)}</div>`:"";
@@ -292,20 +299,25 @@ $("refreshBtn").classList.remove("hidden");
 async function load(){
 msg("Loading…");
 
-const [p,w,d,wd,t,a]=await Promise.all([
+const [p,w,d,wd,t,a,r]=await Promise.all([
 supabase.from("profiles").select("id,full_name,phone,country_code,created_at").order("created_at",{ascending:false}).limit(1000),
 supabase.from("wallets").select("user_id,balance_cdf"),
 supabase.from("deposit_requests").select("user_id,amount_cdf,payment_method,status,created_at").order("created_at",{ascending:false}).limit(200),
 supabase.from("withdrawal_requests").select("user_id,amount_cdf,payment_method,status,created_at").order("created_at",{ascending:false}).limit(200),
 supabase.from("wallet_transactions").select("user_id,transaction_type,amount_cdf,balance_before_cdf,balance_after_cdf,reason,created_at").order("created_at",{ascending:false}).limit(200),
-supabase.from("admin_audit_log").select("admin_id,action,target_user_id,amount_cdf,reason,created_at").order("created_at",{ascending:false}).limit(200)
+supabase.from("admin_audit_log").select("admin_id,action,target_user_id,amount_cdf,reason,created_at").order("created_at",{ascending:false}).limit(200),
+supabase.from("account_approvals").select("user_id,status,created_at,reviewed_at,review_reason").order("created_at",{ascending:false}).limit(1000)
 ]);
 
-const err=[p,w,d,wd,t,a].find(x=>x.error);
+const err=[p,w,d,wd,t,a,r].find(x=>x.error);
 if(err){msg(err.error.message,true);return;}
 
 const wm=new Map(w.data.map(x=>[x.user_id,x.balance_cdf]));
-clients=p.data.map(x=>({...x,balance_cdf:wm.get(x.id)||0}));
+const am=new Map(r.data.map(x=>[x.user_id,x]));
+accountApprovals=r.data||[];
+clients=p.data.map(x=>({...x,balance_cdf:wm.get(x.id)||0,approval_status:am.get(x.id)?.status||"pending"}));
+const profileById=new Map(p.data.map(x=>[x.id,x]));
+fill("registrationsRows",accountApprovals.map(x=>{const u=profileById.get(x.user_id)||{};return `<tr><td>${safe(u.full_name||"Unnamed")}</td><td>${safe(u.phone||"—")}</td><td>${safe(String(x.user_id).slice(0,8))}…</td><td>${safe(x.status)}</td><td>${date(x.created_at)}</td><td>${x.status==="pending"?`<div class="actions"><button data-approve-account="${safe(x.user_id)}">Approve</button><button class="secondary" data-reject-account="${safe(x.user_id)}">Reject</button></div>`:"—"}</td></tr>`}).join(""));
 
 $("clientCount").textContent=money(clients.length);
 $("totalBalance").textContent=money(clients.reduce((s,x)=>s+Number(x.balance_cdf),0))+" CDF";
@@ -313,6 +325,8 @@ $("pendingDeposits").textContent=money(d.data.filter(x=>x.status==="pending").le
 $("pendingWithdrawals").textContent=money(wd.data.filter(x=>x.status==="pending").length);
 
 renderClients();
+document.querySelectorAll("[data-approve-account]").forEach(b=>b.onclick=()=>reviewAccount(b.dataset.approveAccount,"approved"));
+document.querySelectorAll("[data-reject-account]").forEach(b=>b.onclick=()=>reviewAccount(b.dataset.rejectAccount,"rejected"));
 
 fill("depositsRows",d.data.map(x=>`<tr>
 <td>${safe(x.user_id)}</td><td>${money(x.amount_cdf)}</td>
@@ -339,6 +353,15 @@ fill("auditRows",a.data.map(x=>`<tr>
 msg("");
 }
 
+async function reviewAccount(userId,decision){
+if(!admin||!confirm((decision==="approved"?"Approve":"Reject")+" this registration?"))return;
+msg("Updating registration…");
+const{data,error}=await supabase.rpc("admin_review_account",{p_user_id:userId,p_decision:decision,p_reason:decision==="approved"?"Approved by administrator":"Rejected by administrator"});
+if(error){msg("Could not update this registration. Please try again.",true);console.error(error);return;}
+msg("Registration "+decision+".");
+await load();
+}
+
 function renderClients(){
 const q=$("clientSearch").value.toLowerCase();
 const list=clients.filter(x=>[x.full_name,x.phone,x.id].some(v=>String(v||"").toLowerCase().includes(q)));
@@ -348,6 +371,7 @@ fill("clientsRows",list.map(x=>`<tr>
 <td>${safe(x.phone||"—")}</td>
 <td>${safe(x.id.slice(0,8))}…</td>
 <td><b>${money(x.balance_cdf)}</b></td>
+<td>${safe(x.approval_status)}</td>
 <td><div class="actions">
 <button data-adjust="${safe(x.id)}">Edit balance</button>
 <button class="secondary" data-reset="${safe(x.id)}">Reset password</button>
@@ -510,11 +534,12 @@ b.setAttribute("aria-label",show?"Hide password":"Show password");
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
 
-["clients","deposits","withdrawals","transactions","audit","bets"].forEach(k=>{
+["clients","registrations","deposits","withdrawals","transactions","audit","bets"].forEach(k=>{
 $(k+"View").classList.toggle("hidden",k!==b.dataset.tab);
 });
 
 if(b.dataset.tab==="bets")loadBets();
+if(b.dataset.tab==="registrations")load();
 });
 
 $("syncMatchesBtn").onclick=async()=>{
