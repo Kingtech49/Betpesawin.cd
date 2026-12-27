@@ -584,3 +584,34 @@ document.querySelectorAll('[data-payment-select]').forEach(btn=>btn.addEventList
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setupPaymentDropdowns,{once:true});else setupPaymentDropdowns();
 })();
 </script>
+
+<style id="betpesawin-match-centre-placement">
+  #bp-match-center{display:block!important;position:relative;z-index:2}
+  .SportEvents_gameEventsWrapper__rlE86{display:none!important}
+</style>
+<script id="betpesawin-match-centre-placement-script">
+(function(){
+  function placeMatchCentre(){
+    var centre=document.getElementById('bp-match-center');
+    if(!centre)return false;
+    var events=document.querySelector('.SportEvents_gameEventsWrapper__rlE86') ||
+      (document.querySelector('[data-test-id="bp-event"]')||{}).parentElement;
+    if(!events || !events.parentNode)return false;
+    var wrapper=events.closest('.SportEvents_gameEventsWrapper__rlE86')||events;
+    wrapper.style.setProperty('display','none','important');
+    if(centre.parentNode!==wrapper.parentNode || centre.nextElementSibling!==wrapper){
+      wrapper.parentNode.insertBefore(centre,wrapper);
+    }
+    return true;
+  }
+  function start(){
+    placeMatchCentre();
+    if(window.MutationObserver){
+      var observer=new MutationObserver(function(){placeMatchCentre()});
+      observer.observe(document.getElementById('__next')||document.body,{childList:true,subtree:true});
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+  else start();
+})();
+</script>
