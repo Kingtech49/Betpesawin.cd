@@ -29,7 +29,7 @@ input,select,textarea{width:100%;background:#081a11;color:var(--white);border:1p
 .eye-btn{width:46px;min-width:46px;padding:8px;background:#294536}
 .error{color:#ff9292;min-height:20px;font-size:13px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
-.stat{background:var(--panel);border:1px solid var(--line);padding:16px;border-radius:12px}
+.stat{background:var(--panel);border:1px solid var(--line);padding:16px;border-radius:12px;cursor:pointer;transition:border-color .15s,background .15s}.stat:hover,.stat:focus-visible{border-color:var(--lime);background:var(--panel2);outline:2px solid transparent}.stat:focus-visible{outline:2px solid var(--lime)}
 .stat small{color:var(--muted)}
 .stat strong{display:block;font-size:23px;margin-top:8px}
 .tabs,.toolbar,.actions{display:flex;gap:8px;flex-wrap:wrap}
@@ -94,10 +94,10 @@ th{color:var(--muted)}
 <div id="message" aria-live="polite"></div>
 
 <div class="stats">
-<div class="stat"><small>Registered clients</small><strong id="clientCount">—</strong></div>
-<div class="stat"><small>Total wallet balance</small><strong id="totalBalance">—</strong></div>
-<div class="stat"><small>Pending deposits</small><strong id="pendingDeposits">—</strong></div>
-<div class="stat"><small>Pending withdrawals</small><strong id="pendingWithdrawals">—</strong></div>
+<div class="stat" role="button" tabindex="0" data-open-tab="clients" aria-label="Open clients and balances"><small>Registered clients</small><strong id="clientCount">—</strong></div>
+<div class="stat" role="button" tabindex="0" data-open-tab="clients" aria-label="Open clients and wallet balances"><small>Total wallet balance</small><strong id="totalBalance">—</strong></div>
+<div class="stat" role="button" tabindex="0" data-open-tab="deposits" aria-label="Open pending deposits"><small>Pending deposits</small><strong id="pendingDeposits">—</strong></div>
+<div class="stat" role="button" tabindex="0" data-open-tab="withdrawals" aria-label="Open pending withdrawals"><small>Pending withdrawals</small><strong id="pendingWithdrawals">—</strong></div>
 </div>
 
 <nav class="tabs">
@@ -552,6 +552,19 @@ const show=f.type==="password";
 f.type=show?"text":"password";
 b.textContent=show?"Hide":"Show";
 b.setAttribute("aria-label",show?"Hide password":"Show password");
+});
+
+function openAdminTab(name){
+const tab=document.querySelector('[data-tab="'+name+'"]');
+if(!tab)return;
+tab.click();
+document.querySelector('.tabs').scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.querySelectorAll('[data-open-tab]').forEach(card=>{
+card.addEventListener('click',()=>openAdminTab(card.dataset.openTab));
+card.addEventListener('keydown',e=>{
+if(e.key==='Enter'||e.key===' '){e.preventDefault();openAdminTab(card.dataset.openTab);}
+});
 });
 
 /* NAVIGATION INCLUDING NEW BETS TAB */
